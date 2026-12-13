@@ -4,7 +4,7 @@ import Studio from "./studio";
 export const metadata = {
   title: "Free Motion Illusion Generator",
   description:
-    "Create a video that hides a running child or dog when paused. Customize and download for free in your browser.",
+    "Turn your own image or seven animated presets into a motion illusion. Customize and download for free in your browser.",
   alternates: { canonical: "/tools/motion-illusion-generator" },
 };
 
