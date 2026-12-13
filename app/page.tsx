@@ -25,6 +25,12 @@ export default function HomePage() {
 
   return (
     <SiteFrame showHeader={false}>
+      <Link href="/tools/motion-illusion-generator" className="flex items-center justify-center gap-3 bg-primary px-3 py-2 text-xs font-medium text-primary-foreground sm:text-sm">
+        <video aria-hidden muted autoPlay loop playsInline className="h-8 w-16 rounded-md object-cover motion-reduce:hidden" src="/illusion.mp4" />
+        <span>New: Motion Illusion Generator</span>
+        <span className="hidden font-normal sm:inline">Make a video that hides a shape when paused.</span>
+        <ArrowRight aria-hidden className="size-4" />
+      </Link>
       <header className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 px-4 pt-3 sm:px-8 md:flex md:gap-4 md:pt-0">
         <Link href="/" aria-label="PicSnips home" className="col-start-1 row-start-1 inline-flex shrink-0 justify-self-start rounded-md focus-visible:outline-2">
           <Logo />

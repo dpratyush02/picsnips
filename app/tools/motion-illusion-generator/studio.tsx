@@ -199,7 +199,8 @@ export default function Studio() {
             }}
           />
           <span className="block text-xs text-muted-foreground">
-            Photos, logos or transparent cutouts · stays on device
+            For best results, use a PNG with a transparent background.
+            Your image stays on your device.
           </span>
         </label>
         {custom && (

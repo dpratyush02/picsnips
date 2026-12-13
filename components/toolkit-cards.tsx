@@ -78,7 +78,11 @@ const waveforms = [
 
 function ToolPreview({ kind }: { kind: (typeof tools)[number]["kind"] }) {
   if (kind === "illusion") {
-    return <div aria-hidden className="aspect-[2.28/1] rounded-[10px]" style={{background:"repeating-radial-gradient(ellipse at 35% 60%, #191327 0 6px, #baabff 7px 12px, #ffe399 13px 16px)"}} />;
+    return (
+      <div aria-hidden className="aspect-[2.28/1] overflow-hidden rounded-[10px]" style={{background:"repeating-radial-gradient(ellipse at 35% 60%, #191327 0 6px, #baabff 7px 12px, #ffe399 13px 16px)"}}>
+        <video muted autoPlay loop playsInline className="size-full object-cover motion-reduce:hidden" src="/illusion.mp4" />
+      </div>
+    );
   }
   if (kind === "split") {
     return (
