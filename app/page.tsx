@@ -26,7 +26,7 @@ export default function HomePage() {
   return (
     <SiteFrame showHeader={false}>
       <Link href="/tools/motion-illusion-generator" className="flex items-center justify-center gap-3 bg-primary px-3 py-2 text-xs font-medium text-primary-foreground sm:text-sm">
-        <video aria-hidden muted autoPlay loop playsInline className="h-8 w-16 rounded-md object-cover motion-reduce:hidden" src="/illusion.mp4" />
+        <span aria-hidden className="h-8 w-16 rounded-md" style={{ background: "repeating-radial-gradient(ellipse at 35% 60%, #191327 0 3px, #baabff 4px 6px, #ffe399 7px 8px)" }} />
         <span>New: Motion Illusion Generator</span>
         <span className="hidden font-normal sm:inline">Make a video that hides a shape when paused.</span>
         <ArrowRight aria-hidden className="size-4" />
