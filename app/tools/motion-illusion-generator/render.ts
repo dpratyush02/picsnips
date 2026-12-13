@@ -2,6 +2,9 @@ export const palettes = {
   Confetti: ["#ff774d", "#fa4769", "#ffce57", "#7964ff", "#47d6e3", "#4271ff"],
   Lagoon: ["#25baa5", "#85fff4", "#2466ae", "#4fa3df"],
   Mono: ["#666", "#aaa", "#eee", "#fff"],
+  Bubbles: ["#4763ff", "#64dfff", "#ccbcff", "#fafaff"],
+  Pixels: ["#c2fc58", "#16c697", "#6370fa", "#ffb735"],
+  Sparks: ["#ff486f", "#ff8b35", "#ffe072", "#fcbeea"],
 };
 
 export function texture(name: keyof typeof palettes) {
@@ -28,7 +31,19 @@ export function texture(name: keyof typeof palettes) {
         x + dx,
         y,
       );
-      c.fillRect(-6, -1.5, 12, 3);
+      if (name === "Bubbles") {
+        c.beginPath();
+        c.arc(0, 0, 3.3, 0, Math.PI * 2);
+        c.fill();
+      } else if (name === "Pixels") {
+        c.setTransform(1, 0, 0, 1, x + dx, y);
+        c.fillRect(-3, -3, 6, 6);
+      } else if (name === "Sparks") {
+        c.fillRect(-5, -1, 10, 2);
+        c.fillRect(-1, -5, 2, 10);
+      } else {
+        c.fillRect(-6, -1.5, 12, 3);
+      }
     }
   }
   return tile;

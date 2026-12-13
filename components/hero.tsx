@@ -26,12 +26,12 @@ export function Hero({ voiceReady }: { voiceReady: boolean }) {
             Browser-based creator tools
           </a>
           <h1 id="hero-title" className="hero-title">
-            Your creative toolkit.<br />
-            Without the <span>complexity.</span>
+            Free tools for<br />
+            <span>viral posts.</span>
           </h1>
           <p className="hero-description">
-            Edit images, video, and audio.<br className="hidden sm:inline" />
-            {" "}Free to use. No signup required.
+            Make motion illusions, swipeable animations and image grids.
+            <br />No signup required.
           </p>
         </div>
 
