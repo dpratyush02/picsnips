@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Pause, Play } from "lucide-react";
 import { draw, palettes, texture, shapes } from "./render";
 import { readImage, silhouette } from "./image";
+import { readClip } from "./video";
 
 export default function Studio() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -11,16 +12,21 @@ export default function Studio() {
   const [playing, play] = useState(true);
   const [subject, setSubject] = useState("Running child");
   const [image, setImage] = useState<ImageData>();
+  const [clip, setClip] = useState<Awaited<ReturnType<typeof readClip>>>();
+  const [progress, setProgress] = useState(0);
+  const video = subject === "My video" ? clip : undefined;
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState("Dark areas");
   const [threshold, setThreshold] = useState(128);
   const preview = useRef<HTMLCanvasElement>(null);
   const custom = useMemo(
     () =>
-      image && subject === "My image"
-        ? silhouette(image, mode, threshold)
-        : undefined,
-    [image, subject, mode, threshold],
+      video
+        ? silhouette(video.frames[0], mode, threshold)
+        : image && subject === "My image"
+          ? silhouette(image, mode, threshold)
+          : undefined,
+    [image, subject, mode, threshold, video],
   );
   useEffect(() => {
     if (custom)
@@ -29,14 +35,32 @@ export default function Studio() {
   async function upload(file: File) {
     setLoading(true);
     setError("");
+    setProgress(0);
     try {
+      if (
+        file.type.startsWith("video/") ||
+        /\.(mp4|webm|mov|m4v)$/i.test(file.name)
+      ) {
+        const result = await readClip(file, setProgress);
+        clock.current = 0;
+        setClip(result);
+        setSubject("My video");
+        setMode("Dark areas");
+        setThreshold(128);
+        play(true);
+        return;
+      }
       const result = await readImage(file);
       setImage(result.pixels);
       setMode(result.alpha ? "Transparency" : "Dark areas");
       setThreshold(result.threshold);
       setSubject("My image");
-    } catch {
-      setError("Choose a readable, non-empty image such as PNG, JPEG or WebP.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Choose a readable image or short clip.",
+      );
     } finally {
       setLoading(false);
     }
@@ -53,7 +77,8 @@ export default function Studio() {
   useEffect(() => {
     const ctx = canvas.current!.getContext("2d")!;
     const tile = texture(pattern);
-    const mask =
+    let lastIndex = -1;
+    let mask =
       custom?.path ??
       (Object.hasOwn(shapes, subject)
         ? new Path2D(shapes[subject as keyof typeof shapes])
@@ -62,10 +87,23 @@ export default function Studio() {
       frame = 0;
     function tick(now: number) {
       if (playing || busy) {
-        clock.current += (Math.min(now - previous, 100) * speed) / 1000;
+        const elapsed = Math.max(0, Math.min(now - previous, 100));
+        clock.current += (elapsed * speed) / 1000;
         frame = requestAnimationFrame(tick);
       }
       previous = now;
+      if (video) {
+        const index = Math.floor(
+          ((clock.current % video.duration) / video.duration) *
+            video.frames.length,
+        );
+        if (index !== lastIndex) {
+          const current = silhouette(video.frames[index], mode, threshold);
+          mask = current.path;
+          preview.current?.getContext("2d")?.drawImage(current.preview, 0, 0);
+          lastIndex = index;
+        }
+      }
       draw(
         ctx,
         tile,
@@ -78,7 +116,19 @@ export default function Studio() {
     }
     tick(previous);
     return () => cancelAnimationFrame(frame);
-  }, [playing, busy, pattern, subject, size, speed, direction, custom]);
+  }, [
+    playing,
+    busy,
+    pattern,
+    subject,
+    size,
+    speed,
+    direction,
+    custom,
+    video,
+    mode,
+    threshold,
+  ]);
 
   function record() {
     setError("");
@@ -128,6 +178,7 @@ export default function Studio() {
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       };
+      if (video) clock.current = 0;
       recorder.start();
       cancel.current = abort;
       document.addEventListener("visibilitychange", interrupt);
@@ -180,17 +231,16 @@ export default function Studio() {
               <option key={name}>{name}</option>
             ))}
             {image && <option>My image</option>}
+            {clip && <option>My video</option>}
           </select>
         </label>
         <label className="relative cursor-pointer rounded-xl border border-dashed p-3 text-center focus-within:ring-2">
           {loading
-            ? "Reading image…"
-            : image
-              ? "Replace image"
-              : "+ Upload your own image"}
+            ? `Preparing media… ${progress}%`
+            : "+ Upload image or short video"}
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,video/*"
             className="absolute inset-0 w-full cursor-pointer opacity-0"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -199,8 +249,8 @@ export default function Studio() {
             }}
           />
           <span className="block text-xs text-muted-foreground">
-            For best results, use a PNG with a transparent background.
-            Your image stays on your device.
+            Use a transparent PNG or a high-contrast clip up to 15 seconds.
+            Files stay on your device.
           </span>
         </label>
         {custom && (
@@ -237,7 +287,13 @@ export default function Studio() {
                 />
               </label>
             )}
-            {!custom.area && (
+            {video && (
+              <p className="col-span-2 text-xs text-muted-foreground">
+                Your {video.duration.toFixed(1)}s clip loops without sound.
+                Adjust the cutoff until the moving subject appears black.
+              </p>
+            )}
+            {!video && !custom.area && (
               <p role="alert" className="col-span-2">
                 No shape selected. Change the cutoff or mask mode.
               </p>
@@ -319,7 +375,7 @@ export default function Studio() {
         </div>
         <button
           onClick={record}
-          disabled={custom?.area === 0}
+          disabled={!video && custom?.area === 0}
           className="flex items-center justify-center gap-2 rounded-full bg-primary py-4 text-primary-foreground"
         >
           <Download size={17} />
