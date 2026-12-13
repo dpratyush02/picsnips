@@ -32,6 +32,10 @@ export async function readClip(
     await wait("loadeddata", () => {
       video.src = url;
     });
+    if (!Number.isFinite(video.duration)) {
+      await wait("seeked", () => { video.currentTime = 16; });
+      await wait("seeked", () => { video.currentTime = 0; });
+    }
     const duration = video.duration;
     if (!(duration > 0 && duration <= 15.05))
       throw new Error("Choose a video up to 15 seconds long.");
