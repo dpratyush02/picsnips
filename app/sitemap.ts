@@ -5,6 +5,7 @@ import { siteUrl } from "@/lib/site";
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
   return [
+    { url: `${siteUrl}/tools/motion-illusion-generator`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     ...(hasVoiceRuntime() ? [{ url: `${siteUrl}/tools/voice-enhancer`, lastModified, changeFrequency: "monthly" as const, priority: 0.8 }] : []),
     { url: `${siteUrl}/tools`, lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/tools/scroll-animation`, lastModified, changeFrequency: "monthly", priority: 0.8 },

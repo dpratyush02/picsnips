@@ -5,6 +5,12 @@ import { scenes } from "@/components/scenes";
 
 const tools = [
   {
+    kind: "illusion",
+    title: "Motion Illusion Generator",
+    body: "Hide a moving figure in a pattern. Pause the video and watch it disappear.",
+    href: "/tools/motion-illusion-generator",
+  },
+  {
     kind: "split",
     title: "Image Splitter",
     body: "Turn one image into up to 20 numbered pieces for a panoramic post or a custom grid.",
@@ -71,6 +77,9 @@ const waveforms = [
 ];
 
 function ToolPreview({ kind }: { kind: (typeof tools)[number]["kind"] }) {
+  if (kind === "illusion") {
+    return <div aria-hidden className="aspect-[2.28/1] rounded-[10px]" style={{background:"repeating-radial-gradient(ellipse at 35% 60%, #191327 0 6px, #baabff 7px 12px, #ffe399 13px 16px)"}} />;
+  }
   if (kind === "split") {
     return (
       <div className="relative aspect-[2.28/1] overflow-hidden rounded-[10px] bg-black" aria-hidden="true">
