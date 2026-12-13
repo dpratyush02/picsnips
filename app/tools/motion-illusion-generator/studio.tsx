@@ -1,14 +1,46 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Pause, Play } from "lucide-react";
-import { draw, palettes, texture } from "./render";
+import { draw, palettes, texture, shapes } from "./render";
+import { readImage, silhouette } from "./image";
 
 export default function Studio() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const clock = useRef(0);
   const [playing, play] = useState(true);
   const [subject, setSubject] = useState("Running child");
+  const [image, setImage] = useState<ImageData>();
+  const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState("Dark areas");
+  const [threshold, setThreshold] = useState(128);
+  const preview = useRef<HTMLCanvasElement>(null);
+  const custom = useMemo(
+    () =>
+      image && subject === "My image"
+        ? silhouette(image, mode, threshold)
+        : undefined,
+    [image, subject, mode, threshold],
+  );
+  useEffect(() => {
+    if (custom)
+      preview.current?.getContext("2d")?.drawImage(custom.preview, 0, 0);
+  }, [custom]);
+  async function upload(file: File) {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await readImage(file);
+      setImage(result.pixels);
+      setMode(result.alpha ? "Transparency" : "Dark areas");
+      setThreshold(result.threshold);
+      setSubject("My image");
+    } catch {
+      setError("Choose a readable, non-empty image such as PNG, JPEG or WebP.");
+    } finally {
+      setLoading(false);
+    }
+  }
   const [pattern, setPattern] = useState<keyof typeof palettes>("Confetti");
   const [direction, setDirection] = useState("Right");
   const [size, setSize] = useState(100);
@@ -21,6 +53,11 @@ export default function Studio() {
   useEffect(() => {
     const ctx = canvas.current!.getContext("2d")!;
     const tile = texture(pattern);
+    const mask =
+      custom?.path ??
+      (Object.hasOwn(shapes, subject)
+        ? new Path2D(shapes[subject as keyof typeof shapes])
+        : undefined);
     let previous = performance.now(),
       frame = 0;
     function tick(now: number) {
@@ -33,14 +70,15 @@ export default function Studio() {
         ctx,
         tile,
         clock.current,
-        subject === "Running dog",
+        subject,
         size,
         direction === "Right",
+        mask,
       );
     }
     tick(previous);
     return () => cancelAnimationFrame(frame);
-  }, [playing, busy, pattern, subject, size, speed, direction]);
+  }, [playing, busy, pattern, subject, size, speed, direction, custom]);
 
   function record() {
     setError("");
@@ -126,7 +164,7 @@ export default function Studio() {
         </span>
       </button>
       <fieldset
-        disabled={busy}
+        disabled={busy || loading}
         className="grid min-w-0 gap-5 rounded-2xl border bg-card p-6 text-sm font-medium"
       >
         <label>
@@ -138,8 +176,73 @@ export default function Studio() {
           >
             <option>Running child</option>
             <option>Running dog</option>
+            {Object.keys(shapes).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+            {image && <option>My image</option>}
           </select>
         </label>
+        <label className="relative cursor-pointer rounded-xl border border-dashed p-3 text-center focus-within:ring-2">
+          {loading
+            ? "Reading image…"
+            : image
+              ? "Replace image"
+              : "+ Upload your own image"}
+          <input
+            type="file"
+            accept="image/*"
+            className="absolute inset-0 w-full cursor-pointer opacity-0"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void upload(file);
+            }}
+          />
+          <span className="block text-xs text-muted-foreground">
+            Photos, logos or transparent cutouts · stays on device
+          </span>
+        </label>
+        {custom && (
+          <div className="grid grid-cols-[80px_1fr] items-center gap-3">
+            <canvas
+              aria-label="Silhouette preview"
+              className="max-h-20 w-full rounded border bg-white object-contain"
+              ref={preview}
+              width={custom.preview.width}
+              height={custom.preview.height}
+            />
+            <label>
+              Hide the black shape
+              <select
+                className={select}
+                value={mode}
+                onChange={(e) => setMode(e.target.value)}
+              >
+                <option>Dark areas</option>
+                <option>Light areas</option>
+                <option>Transparency</option>
+              </select>
+            </label>
+            {mode !== "Transparency" && (
+              <label className="col-span-2">
+                Brightness cutoff · {threshold}
+                <input
+                  className="w-full accent-foreground"
+                  type="range"
+                  min="0"
+                  max="255"
+                  value={threshold}
+                  onChange={(e) => setThreshold(+e.target.value)}
+                />
+              </label>
+            )}
+            {!custom.area && (
+              <p role="alert" className="col-span-2">
+                No shape selected. Change the cutoff or mask mode.
+              </p>
+            )}
+          </div>
+        )}
         <div>
           Pattern
           <div className="mt-2 grid grid-cols-3 gap-2">
@@ -215,6 +318,7 @@ export default function Studio() {
         </div>
         <button
           onClick={record}
+          disabled={custom?.area === 0}
           className="flex items-center justify-center gap-2 rounded-full bg-primary py-4 text-primary-foreground"
         >
           <Download size={17} />
